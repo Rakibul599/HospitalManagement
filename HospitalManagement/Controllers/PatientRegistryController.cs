@@ -26,7 +26,7 @@ namespace HospitalManagement.Controllers
             _doctorService = doctorService;
         }
 
-        // ---------- Page ----------
+        
 
         // GET /PatientRegistry
         public async Task<IActionResult> Index()
@@ -48,14 +48,14 @@ namespace HospitalManagement.Controllers
         public async Task<IActionResult> GetAll()
         {
             var list = await _registryService.GetAllAsync();
-            return Ok(ApiResponse<IEnumerable<PatientRegistryDto>>.Ok(list));
+            return Json(ApiResponse<IEnumerable<PatientRegistryDto>>.Ok(list));
         }
 
-        [HttpGet("api/patient-registry/{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        [HttpGet("api/patient-registry/{id:long}")]
+        public async Task<IActionResult> GetById(long id)
         {
             var registry = await _registryService.GetByIdAsync(id);
-            return Ok(ApiResponse<PatientRegistryDto>.Ok(registry));
+            return Json(ApiResponse<PatientRegistryDto>.Ok(registry));
         }
 
         [HttpPost("api/patient-registry")]
@@ -75,15 +75,15 @@ namespace HospitalManagement.Controllers
         }
 
         // GET api/patient-registry/5/release-bill?releaseDate=2026-12-17T17:03
-        [HttpGet("api/patient-registry/{id:int}/release-bill")]
-        public async Task<IActionResult> GetReleaseBill(int id, [FromQuery] string? releaseDate)
+        [HttpGet("api/patient-registry/{id:long}/release-bill")]
+        public async Task<IActionResult> GetReleaseBill(long id, [FromQuery] string? releaseDate)
         {
             var bill = await _registryService.GetReleaseBillAsync(id, releaseDate);
-            return Ok(ApiResponse<ReleaseBillDto>.Ok(bill));
+            return Json(ApiResponse<ReleaseBillDto>.Ok(bill));
         }
 
-        [HttpPost("api/patient-registry/{id:int}/release")]
-        public async Task<IActionResult> Release(int id, [FromBody] PatientRegistryReleaseDto? dto)
+        [HttpPost("api/patient-registry/{id:long}/release")]
+        public async Task<IActionResult> Release(long id, [FromBody] PatientRegistryReleaseDto? dto)
         {
             if (dto is null)
             {
@@ -94,7 +94,7 @@ namespace HospitalManagement.Controllers
             }
 
             var released = await _registryService.ReleaseAsync(id, dto);
-            return Ok(ApiResponse<PatientRegistryDto>.Ok(released, "Patient released successfully."));
+            return Json(ApiResponse<PatientRegistryDto>.Ok(released, "Patient released successfully."));
         }
     }
 }

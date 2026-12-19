@@ -8,8 +8,8 @@ namespace HospitalManagement.Repositories
     public interface IPatientRepository
     {
         Task<IEnumerable<Patient>> GetAllAsync();
-        Task<Patient?> GetByIdAsync(int id);
-        Task<int> InsertAsync(Patient patient);
+        Task<Patient?> GetByIdAsync(long id);
+        Task<long> InsertAsync(Patient patient);
     }
     public class PatientRepository : IPatientRepository
     {
@@ -42,19 +42,19 @@ namespace HospitalManagement.Repositories
             return patients;
         }
 
-        public async Task<Patient?> GetByIdAsync(int id)
+        public async Task<Patient?> GetByIdAsync(long id)
         {
             var sql = $"SELECT {SelectColumns} FROM dbo.Patient WHERE Id = @Id;";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
-            command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@Id", SqlDbType.BigInt).Value = id;
 
             await using var reader = await command.ExecuteReaderAsync();
             return await reader.ReadAsync() ? Map(reader) : null;
         }
 
-        public async Task<int> InsertAsync(Patient patient)
+        public async Task<long> InsertAsync(Patient patient)
         {
             const string sql = @"
                 INSERT INTO dbo.Patient
@@ -62,7 +62,7 @@ namespace HospitalManagement.Repositories
                 VALUES
                     (@FullName, @Age, @Gender, @BloodGroup, @Phone, @Address, @EmergencyContract, GETDATE(), GETDATE());
 
-                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                SELECT CAST(SCOPE_IDENTITY() AS BIGINT);";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
@@ -76,12 +76,12 @@ namespace HospitalManagement.Repositories
             command.Parameters.Add("@EmergencyContract", SqlDbType.VarChar, 20).Value = (object?)patient.EmergencyContract ?? DBNull.Value;
 
             var newId = await command.ExecuteScalarAsync();
-            return Convert.ToInt32(newId);
+            return Convert.ToInt64(newId);
         }
 
         private static Patient Map(SqlDataReader reader) => new()
         {
-            Id = reader.GetInt32(reader.GetOrdinal("Id")),
+            Id = reader.GetInt64(reader.GetOrdinal("Id")),
             FullName = reader.GetString(reader.GetOrdinal("FullName")),
             Age = reader.GetInt32(reader.GetOrdinal("Age")),
             Gender = reader.GetInt32(reader.GetOrdinal("Gender")),

@@ -10,6 +10,7 @@ namespace HospitalManagement.Services
     public interface IPatientReportService
     {
         Task<PatientReportDto> GetReportAsync(PatientReportFilterDto filter);
+        Task<PatientDetailDto> GetDetailAsync(long registryId);
     }
 
     public class PatientReportService : IPatientReportService
@@ -27,41 +28,111 @@ namespace HospitalManagement.Services
         {
             var (fromDate, toDate, status, payment) = ValidateFilter(filter);
 
-            var rows = (await _reportRepository.GetRowsAsync(fromDate, toDate, status))
-                .Select(ToRowDto);
-
-            // Paid / Due depends on the bill, which is calculated here (days run up to now
-            // for admitted patients), so this filter is applied after the query.
-            rows = payment switch
+            // Paid / Due filter, bill, summary and grand total are all done in the SQL query
+            bool? hasDue = payment switch
             {
-                PaymentFilter.Paid => rows.Where(r => r.DueAmount == 0),
-                PaymentFilter.Due => rows.Where(r => r.DueAmount > 0),
-                _ => rows
+                PaymentFilter.Paid => false,
+                PaymentFilter.Due => true,
+                _ => null
             };
 
-            var list = rows.ToList();
+            var (rows, totals) = await _reportRepository.GetReportAsync(
+                fromDate, toDate, status, hasDue, DateTime.Now,
+                (int)RegistryStatus.Admitted, (int)RegistryStatus.Deceased);
+
+            var rowDtos = new List<PatientReportRowDto>();
+            foreach (var row in rows)
+            {
+                rowDtos.Add(ToRowDto(row));
+            }
 
             return new PatientReportDto
             {
-                Rows = list,
+                Rows = rowDtos,
                 Summary = new PatientReportSummaryDto
                 {
-                    TotalPatients = list.Select(r => r.PatientCode).Distinct().Count(),
-                    CurrentlyAdmitted = list.Count(r => r.Status == (int)RegistryStatus.Admitted),
-                    Deceased = list.Count(r => r.Status == (int)RegistryStatus.Deceased),
-                    TotalBilled = list.Sum(r => r.TotalBill),
-                    TotalPaid = list.Sum(r => r.PaidAmount),
-                    TotalDue = list.Sum(r => r.DueAmount)
+                    TotalPatients = totals.TotalPatients,
+                    CurrentlyAdmitted = totals.CurrentlyAdmitted,
+                    Deceased = totals.Deceased,
+                    TotalBilled = totals.TotalBill,
+                    TotalPaid = totals.Paid,
+                    TotalDue = totals.Due
                 },
                 GrandTotal = new PatientReportTotalDto
                 {
-                    Records = list.Count,
-                    Tests = list.Sum(r => r.TestCount),
-                    TestTotal = list.Sum(r => r.TestTotal),
-                    TotalBill = list.Sum(r => r.TotalBill),
-                    Paid = list.Sum(r => r.PaidAmount),
-                    Due = list.Sum(r => r.DueAmount)
+                    Records = totals.Records,
+                    Tests = totals.Tests,
+                    TestTotal = totals.TestTotal,
+                    TotalBill = totals.TotalBill,
+                    Paid = totals.Paid,
+                    Due = totals.Due
                 }
+            };
+        }
+
+        /// <summary>Full report of one registry (Details page). Bill is calculated in SQL.</summary>
+        public async Task<PatientDetailDto> GetDetailAsync(long registryId)
+        {
+            var (header, tests) = await _reportRepository.GetDetailAsync(registryId, DateTime.Now);
+            if (header is null)
+                throw new NotFoundException($"Registry with id {registryId} was not found.");
+
+            var testDtos = new List<PatientDetailTestDto>();
+            foreach (var t in tests)
+            {
+                testDtos.Add(new PatientDetailTestDto
+                {
+                    TestCode = $"T{t.Id:D4}",
+                    TestName = t.TestName ?? string.Empty,
+                    TestDate = DateDisplay.Format(t.TestDate),
+                    ResultRemarks = t.ResultRemarks,
+                    TestAmount = t.TestAmount
+                });
+            }
+
+            var h = header;
+            return new PatientDetailDto
+            {
+                RegistryId = h.RegistryId,
+                RegistryCode = $"H{h.RegistryId:D4}",
+                Status = h.Status,
+                StatusText = Enum.IsDefined(typeof(RegistryStatus), h.Status)
+                    ? ((RegistryStatus)h.Status).ToString()
+                    : "Unknown",
+
+                PatientCode = $"P{h.PatientId:D4}",
+                PatientName = h.PatientName,
+                Age = h.Age,
+                Gender = Enum.IsDefined(typeof(Gender), h.Gender) ? ((Gender)h.Gender).ToString() : string.Empty,
+                BloodGroup = h.BloodGroup is int bg && Enum.IsDefined(typeof(BloodGroup), bg)
+                    ? ((BloodGroup)bg).ToDisplay()
+                    : null,
+                Phone = h.Phone,
+                Address = h.Address,
+                EmergencyContract = h.EmergencyContract,
+
+                Diagnosis = h.Diagnosis,
+                DoctorDisplay = string.IsNullOrWhiteSpace(h.DoctorSpecialization)
+                    ? h.DoctorName
+                    : $"{h.DoctorName} ({h.DoctorSpecialization})",
+                CabinNo = h.CabinNo,
+                CabinFeePerDay = h.CabinFeePerDay,
+                AdmitDate = DateDisplay.Format(h.AdmitDate),
+                ReleaseDate = h.ReleaseDate is DateTime rd ? DateDisplay.Format(rd) : null,
+                Days = h.Days,
+                DateOfDeath = h.DateOfDeath is DateTime dd ? DateDisplay.Format(dd.Date) : null,
+                ReasonOfDeath = h.ReasonOfDeath,
+
+                Tests = testDtos,
+                TestCount = h.TestCount,
+                TestTotal = h.TestTotal,
+
+                CabinTotal = h.CabinTotal,
+                DoctorFee = h.DoctorFee,
+                OtherCharges = h.OtherCharges,
+                TotalBill = h.TotalBill,
+                PaidAmount = h.PaidAmount,
+                DueAmount = h.DueAmount
             };
         }
 
@@ -130,9 +201,6 @@ namespace HospitalManagement.Services
         // ---------------------------------------------------------------
         private static PatientReportRowDto ToRowDto(PatientReportRow r)
         {
-            var days = BillingCalculator.CalculateDays(r.AdmitDate, r.ReleaseDate ?? DateTime.Now);
-            var total = BillingCalculator.CalculateTotal(r.CabinFeePerDay, days, r.DoctorFee, r.OtherCharges, r.TestTotal);
-
             return new PatientReportRowDto
             {
                 RegistryId = r.RegistryId,
@@ -154,9 +222,9 @@ namespace HospitalManagement.Services
                     : "Unknown",
                 TestCount = r.TestCount,
                 TestTotal = r.TestTotal,
-                TotalBill = total,
+                TotalBill = r.TotalBill,
                 PaidAmount = r.PaidAmount,
-                DueAmount = BillingCalculator.CalculateDue(total, r.PaidAmount)
+                DueAmount = r.DueAmount
             };
         }
     }

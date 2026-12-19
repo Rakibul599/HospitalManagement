@@ -43,23 +43,79 @@ namespace HospitalManagement.Models.DTOs
 
     public class PatientReportRowDto
     {
-        public int RegistryId { get; set; }
-        public string RegistryCode { get; set; } = string.Empty;   // H0001
-        public string PatientCode { get; set; } = string.Empty;    // P0001
-        public string PatientName { get; set; } = string.Empty;
+        public long RegistryId { get; set; }
+        public string? RegistryCode { get; set; }   // H0001
+        public string? PatientCode { get; set; }    // P0001
+        public string? PatientName { get; set; } 
         public int Age { get; set; }
-        public string Gender { get; set; } = string.Empty;
-        public string Diagnosis { get; set; } = string.Empty;
-        public string DoctorDisplay { get; set; } = string.Empty;  // Dr. M. Rahman (Cardiology)
-        public string CabinNo { get; set; } = string.Empty;
-        public string AdmitDate { get; set; } = string.Empty;
+        public string? Gender { get; set; } 
+        public string? Diagnosis { get; set; } 
+        public string? DoctorDisplay { get; set; } // Dr. M. Rahman (Cardiology)
+        public string? CabinNo { get; set; } 
+        public string? AdmitDate { get; set; } 
         public string? ReleaseDate { get; set; }
         public int Status { get; set; }
-        public string StatusText { get; set; } = string.Empty;
+        public string? StatusText { get; set; } 
         public int TestCount { get; set; }
         public decimal TestTotal { get; set; }
         public decimal TotalBill { get; set; }
         public decimal PaidAmount { get; set; }
         public decimal DueAmount { get; set; }
+    }
+}
+
+namespace HospitalManagement.Models.DTOs
+{
+    /// <summary>Full report of one registry (the Details page).</summary>
+    public class PatientDetailDto
+    {
+        // Registry
+        public long RegistryId { get; set; }
+        public string RegistryCode { get; set; } = string.Empty;   // H0001
+        public int Status { get; set; }
+        public string StatusText { get; set; } = string.Empty;
+
+        // Patient
+        public string PatientCode { get; set; } = string.Empty;    // P0001
+        public string PatientName { get; set; } = string.Empty;
+        public int Age { get; set; }
+        public string Gender { get; set; } = string.Empty;
+        public string? BloodGroup { get; set; }
+        public string? Phone { get; set; }
+        public string? Address { get; set; }
+        public string? EmergencyContract { get; set; }
+
+        // Admission
+        public string Diagnosis { get; set; } = string.Empty;
+        public string DoctorDisplay { get; set; } = string.Empty;  // Dr. M. Rahman (Cardiology)
+        public string CabinNo { get; set; } = string.Empty;
+        public decimal CabinFeePerDay { get; set; }
+        public string AdmitDate { get; set; } = string.Empty;
+        public string? ReleaseDate { get; set; }                   // null = still admitted
+        public int Days { get; set; }
+        public string? DateOfDeath { get; set; }
+        public string? ReasonOfDeath { get; set; }
+
+        // Tests
+        public IEnumerable<PatientDetailTestDto> Tests { get; set; } = [];
+        public int TestCount { get; set; }
+        public decimal TestTotal { get; set; }
+
+        // Bill
+        public decimal CabinTotal { get; set; }
+        public decimal DoctorFee { get; set; }
+        public decimal OtherCharges { get; set; }
+        public decimal TotalBill { get; set; }
+        public decimal PaidAmount { get; set; }
+        public decimal DueAmount { get; set; }
+    }
+
+    public class PatientDetailTestDto
+    {
+        public string TestCode { get; set; } = string.Empty;       // T0001
+        public string TestName { get; set; } = string.Empty;
+        public string TestDate { get; set; } = string.Empty;
+        public string? ResultRemarks { get; set; }
+        public decimal TestAmount { get; set; }
     }
 }

@@ -96,7 +96,7 @@
                 <td class="text-end">${e(money(r.totalBill))}</td>
                 <td class="text-end hm-money-paid">${e(money(r.paidAmount))}</td>
                 <td class="text-end ${dueClass}">${e(money(r.dueAmount))}</td>
-                <td><button type="button" class="btn hm-btn-details">Details ↗</button></td>
+                <td><a class="btn hm-btn-details" href="/PatientReport/Details/${encodeURIComponent(r.registryId)}" target="_blank" rel="noopener">Details ↗</a></td>
             </tr>`;
         });
 

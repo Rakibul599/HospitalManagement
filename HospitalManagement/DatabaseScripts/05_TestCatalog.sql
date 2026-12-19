@@ -1,14 +1,35 @@
 -- =============================================
--- 14. TestCatalog: category + sort order (for the grouped Test Name dropdown)
---   Category  : group shown in the dropdown (Blood Tests, Cardiac, Imaging, ...)
---   SortOrder : order of groups and of tests inside a group
---               (a group is placed by its smallest SortOrder)
--- Also adds the extra tests and sets category/order for every seeded test.
+-- 05. Table: TestCatalog
+-- Status    : 10 = Active, 20 = Inactive
+-- Category  : group shown in the Test Name dropdown (Blood Tests, Cardiac, Imaging, ...)
+-- SortOrder : order of groups and of tests inside a group
+--             (a group is placed by its smallest SortOrder)
 -- Safe to run more than once.
 -- =============================================
 USE HospitalManagementDb;
 GO
 
+-- ---------- Table ----------
+IF OBJECT_ID(N'dbo.TestCatalog', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TestCatalog
+    (
+        Id               INT            NOT NULL IDENTITY(1,1),
+        TestName         NVARCHAR(100)  NOT NULL,
+        TestAmount       DECIMAL(10, 2) NOT NULL,
+        Status           INT            NOT NULL CONSTRAINT DF_TestCatalog_Status           DEFAULT 10,
+        CreationTime     DATETIME2      NOT NULL CONSTRAINT DF_TestCatalog_CreationTime     DEFAULT GETDATE(),
+        ModificationTime DATETIME2      NOT NULL CONSTRAINT DF_TestCatalog_ModificationTime DEFAULT GETDATE(),
+        Category         NVARCHAR(50)   NULL,
+        SortOrder        INT            NOT NULL CONSTRAINT DF_TestCatalog_SortOrder        DEFAULT 0,
+
+        CONSTRAINT PK_TestCatalog PRIMARY KEY (Id),
+        CONSTRAINT UQ_TestCatalog_TestName UNIQUE (TestName)
+    );
+END
+GO
+
+-- ---------- Upgrade: existing database created before these columns ----------
 IF COL_LENGTH(N'dbo.TestCatalog', N'Category') IS NULL
 BEGIN
     ALTER TABLE dbo.TestCatalog ADD Category NVARCHAR(50) NULL;
@@ -22,14 +43,7 @@ BEGIN
 END
 GO
 
--- Shorter names, as shown in the dropdown
-UPDATE dbo.TestCatalog SET TestName = N'CT Scan', ModificationTime = GETDATE()
-WHERE  TestName = N'CT Scan (Brain)' AND NOT EXISTS (SELECT 1 FROM dbo.TestCatalog WHERE TestName = N'CT Scan');
-
-UPDATE dbo.TestCatalog SET TestName = N'MRI', ModificationTime = GETDATE()
-WHERE  TestName = N'MRI (Brain)' AND NOT EXISTS (SELECT 1 FROM dbo.TestCatalog WHERE TestName = N'MRI');
-GO
-
+-- ---------- Seed data ----------
 DECLARE @Catalog TABLE (TestName NVARCHAR(100), TestAmount DECIMAL(10, 2), Category NVARCHAR(50), SortOrder INT);
 
 INSERT INTO @Catalog (TestName, TestAmount, Category, SortOrder)
@@ -68,5 +82,6 @@ WHERE  t.Category IS NULL OR t.Category <> c.Category OR t.SortOrder <> c.SortOr
 INSERT INTO dbo.TestCatalog (TestName, TestAmount, Category, SortOrder, Status)
 SELECT c.TestName, c.TestAmount, c.Category, c.SortOrder, 10
 FROM   @Catalog c
-WHERE  NOT EXISTS (SELECT 1 FROM dbo.TestCatalog t WHERE t.TestName = c.TestName);
+WHERE  NOT EXISTS (SELECT 1 FROM dbo.TestCatalog t WHERE t.TestName = c.TestName)
+ORDER BY c.SortOrder;
 GO

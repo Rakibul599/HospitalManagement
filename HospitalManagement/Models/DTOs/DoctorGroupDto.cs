@@ -5,7 +5,7 @@ namespace HospitalManagement.Models.DTOs
     /// </summary>
     public class DoctorGroupDto
     {
-        public string Specialization { get; set; } = string.Empty;
+        public string? Specialization { get; set; }
         public IEnumerable<DoctorDto> Doctors { get; set; } = [];
     }
 }

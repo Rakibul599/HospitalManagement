@@ -10,7 +10,7 @@ namespace HospitalManagement.Services
     public interface IMedicalTestService
     {
         Task<IEnumerable<MedicalTestDto>> GetAllAsync();
-        Task<MedicalTestDto> GetByIdAsync(int id);
+        Task<MedicalTestDto> GetByIdAsync(long id);
         Task<MedicalTestDto> CreateAsync(MedicalTestCreateDto dto);
     }
 
@@ -36,10 +36,15 @@ namespace HospitalManagement.Services
         public async Task<IEnumerable<MedicalTestDto>> GetAllAsync()
         {
             var tests = await _medicalTestRepository.GetAllAsync();
-            return tests.Select(ToDto);
+            var result = new List<MedicalTestDto>();
+            foreach (var item in tests)
+            {
+                result.Add(ToDto(item));
+            }
+            return result;
         }
 
-        public async Task<MedicalTestDto> GetByIdAsync(int id)
+        public async Task<MedicalTestDto> GetByIdAsync(long id)
         {
             var test = await _medicalTestRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Medical test with id {id} was not found.");

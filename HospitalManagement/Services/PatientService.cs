@@ -10,7 +10,7 @@ namespace HospitalManagement.Services
     public interface IPatientService
     {
         Task<IEnumerable<PatientDto>> GetAllAsync();
-        Task<PatientDto> GetByIdAsync(int id);
+        Task<PatientDto> GetByIdAsync(long id);
         Task<PatientDto> CreateAsync(PatientCreateDto dto);
     }
     public class PatientService : IPatientService
@@ -38,10 +38,15 @@ namespace HospitalManagement.Services
         public async Task<IEnumerable<PatientDto>> GetAllAsync()
         {
             var patients = await _patientRepository.GetAllAsync();
-            return patients.Select(ToDto);
+            var result = new List<PatientDto>();
+            foreach (var item in patients)
+            {
+                result.Add(ToDto(item));
+            }
+            return result;
         }
 
-        public async Task<PatientDto> GetByIdAsync(int id)
+        public async Task<PatientDto> GetByIdAsync(long id)
         {
             var patient = await _patientRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Patient with id {id} was not found.");

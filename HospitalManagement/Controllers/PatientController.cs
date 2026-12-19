@@ -34,14 +34,14 @@ namespace HospitalManagement.Controllers
         public async Task<IActionResult> GetAll()
         {
             var patients = await _patientService.GetAllAsync();
-            return Ok(ApiResponse<IEnumerable<PatientDto>>.Ok(patients));
+            return Json(ApiResponse<IEnumerable<PatientDto>>.Ok(patients));
         }
 
-        [HttpGet("api/patients/{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        [HttpGet("api/patients/{id:long}")]
+        public async Task<IActionResult> GetById(long id)
         {
             var patient = await _patientService.GetByIdAsync(id);
-            return Ok(ApiResponse<PatientDto>.Ok(patient));
+            return Json(ApiResponse<PatientDto>.Ok(patient));
         }
 
         [HttpPost("api/patients")]

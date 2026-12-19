@@ -282,3 +282,41 @@ body {
   padding: .25rem .65rem;
 }
 .hm-btn-details:hover { background: var(--hm-primary-dark); color: #fff; }
+
+/* ---------- Patient Details report (new tab) ---------- */
+.hm-detail { max-width: 1100px; margin: 0 auto; }
+.hm-detail-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin-bottom: 1.2rem;
+}
+.hm-detail-heading { font-size: 1.45rem; font-weight: 700; margin: 0 0 .25rem; }
+.hm-detail-sub { color: var(--hm-muted); margin: 0; }
+.hm-badge-lg { font-size: .9rem; padding: .35rem 1rem; }
+
+.hm-detail-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0 1.4rem;
+}
+
+.hm-info-list {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: .65rem .8rem;
+  margin: 0;
+}
+.hm-info-list > div { display: contents; }
+.hm-info-list > div.d-none { display: none !important; }
+.hm-info-list dt { color: var(--hm-muted); font-size: .85rem; font-weight: 600; }
+.hm-info-list dd { margin: 0; }
+.hm-death-text { color: #c0392b; font-weight: 700; }
+
+.hm-bill-table { max-width: 520px; }
+.hm-bill-table td { padding: .6rem .5rem; border-bottom: 1px solid var(--hm-border); }
+.hm-bill-table tr.hm-bill-total td { border-top: 2px solid var(--hm-border); }
+
+a.hm-btn-details { text-decoration: none; }

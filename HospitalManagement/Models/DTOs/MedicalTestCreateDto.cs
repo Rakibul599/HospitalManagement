@@ -6,7 +6,7 @@ namespace HospitalManagement.Models.DTOs
     /// </summary>
     public class MedicalTestCreateDto
     {
-        public int? RegistryId { get; set; }
+        public long? RegistryId { get; set; }
         public int? TestId { get; set; }
         public string? TestDate { get; set; }        // yyyy-MM-dd
         public string? ResultRemarks { get; set; }

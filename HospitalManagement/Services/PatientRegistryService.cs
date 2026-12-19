@@ -12,10 +12,10 @@ namespace HospitalManagement.Services
     {
         Task<IEnumerable<PatientRegistryDto>> GetAllAsync();
         Task<IEnumerable<PatientRegistryDto>> GetAdmittedAsync();
-        Task<PatientRegistryDto> GetByIdAsync(int id);
+        Task<PatientRegistryDto> GetByIdAsync(long id);
         Task<PatientRegistryDto> CreateAsync(PatientRegistryCreateDto dto);
-        Task<ReleaseBillDto> GetReleaseBillAsync(int id, string? releaseDate);
-        Task<PatientRegistryDto> ReleaseAsync(int id, PatientRegistryReleaseDto dto);
+        Task<ReleaseBillDto> GetReleaseBillAsync(long id, string? releaseDate);
+        Task<PatientRegistryDto> ReleaseAsync(long id, PatientRegistryReleaseDto dto);
     }
 
     public class PatientRegistryService : IPatientRegistryService
@@ -49,16 +49,26 @@ namespace HospitalManagement.Services
         public async Task<IEnumerable<PatientRegistryDto>> GetAllAsync()
         {
             var list = await _registryRepository.GetAllAsync();
-            return list.Select(ToDto);
+            var result = new List<PatientRegistryDto>();
+            foreach (var item in list)
+            {
+                result.Add(ToDto(item));
+            }
+            return result;
         }
 
         public async Task<IEnumerable<PatientRegistryDto>> GetAdmittedAsync()
         {
             var list = await _registryRepository.GetByStatusAsync((int)RegistryStatus.Admitted);
-            return list.Select(ToDto);
+            var result = new List<PatientRegistryDto>();
+            foreach (var item in list)
+            {
+                result.Add(ToDto(item));
+            }
+            return result;
         }
 
-        public async Task<PatientRegistryDto> GetByIdAsync(int id)
+        public async Task<PatientRegistryDto> GetByIdAsync(long id)
         {
             var registry = await _registryRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Patient registry with id {id} was not found.");
@@ -80,7 +90,7 @@ namespace HospitalManagement.Services
         /// <summary>
         /// Bill if the patient is released at the given date (used by the Release modal).
         /// </summary>
-        public async Task<ReleaseBillDto> GetReleaseBillAsync(int id, string? releaseDate)
+        public async Task<ReleaseBillDto> GetReleaseBillAsync(long id, string? releaseDate)
         {
             var registry = await GetAdmittedRegistryAsync(id);
 
@@ -91,7 +101,7 @@ namespace HospitalManagement.Services
             return BuildBill(registry, release!.Value);
         }
 
-        public async Task<PatientRegistryDto> ReleaseAsync(int id, PatientRegistryReleaseDto dto)
+        public async Task<PatientRegistryDto> ReleaseAsync(long id, PatientRegistryReleaseDto dto)
         {
             var registry = await GetAdmittedRegistryAsync(id);
 
@@ -131,7 +141,7 @@ namespace HospitalManagement.Services
             return await GetByIdAsync(id);
         }
 
-        private async Task<PatientRegistry> GetAdmittedRegistryAsync(int id)
+        private async Task<PatientRegistry> GetAdmittedRegistryAsync(long id)
         {
             var registry = await _registryRepository.GetByIdAsync(id)
                 ?? throw new NotFoundException($"Patient registry with id {id} was not found.");

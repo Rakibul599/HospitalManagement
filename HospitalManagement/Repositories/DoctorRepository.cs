@@ -7,7 +7,12 @@ namespace HospitalManagement.Repositories
 {
     public interface IDoctorRepository
     {
-        Task<IEnumerable<Doctor>> GetByStatusAsync(int status);
+        /// <summary>
+        /// Doctors with the given status, with GroupName = specialization (otherGroup when empty).
+        /// Ordered for the grouped dropdown: groups in the order their first doctor was
+        /// added (by Id), otherGroup last, doctors by Id inside a group.
+        /// </summary>
+        Task<IEnumerable<Doctor>> GetByStatusGroupedAsync(int status, string otherGroup);
         Task<Doctor?> GetByIdAsync(int id);
     }
 
@@ -23,20 +28,35 @@ namespace HospitalManagement.Repositories
             _connectionFactory = connectionFactory;
         }
 
-        public async Task<IEnumerable<Doctor>> GetByStatusAsync(int status)
+        public async Task<IEnumerable<Doctor>> GetByStatusGroupedAsync(int status, string otherGroup)
         {
-            var sql = $"SELECT {SelectColumns} FROM dbo.Doctors WHERE Status = @Status ORDER BY Id;";
+            var sql = $@"
+                WITH D AS (
+                    SELECT  {SelectColumns},
+                            ISNULL(NULLIF(LTRIM(RTRIM(Specialization)), N''), @OtherGroup) AS GroupKey
+                    FROM    dbo.Doctors
+                    WHERE   Status = @Status
+                )
+                SELECT  {SelectColumns},
+                        FIRST_VALUE(GroupKey) OVER (PARTITION BY GroupKey ORDER BY Id) AS GroupName
+                FROM    D
+                ORDER BY CASE WHEN GroupKey = @OtherGroup THEN 1 ELSE 0 END,
+                         MIN(Id) OVER (PARTITION BY GroupKey),
+                         Id;";
 
             var doctors = new List<Doctor>();
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
             command.Parameters.Add("@Status", SqlDbType.Int).Value = status;
+            command.Parameters.Add("@OtherGroup", SqlDbType.NVarChar, 100).Value = otherGroup;
 
             await using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                doctors.Add(Map(reader));
+                var doctor = Map(reader);
+                doctor.GroupName = reader.GetString(reader.GetOrdinal("GroupName"));
+                doctors.Add(doctor);
             }
 
             return doctors;

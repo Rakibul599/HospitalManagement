@@ -2,14 +2,14 @@ namespace HospitalManagement.Models.Enums
 {
     public enum BloodGroup
     {
-        APositive = 1,
-        ANegative = 2,
-        BPositive = 3,
-        BNegative = 4,
-        ABPositive = 5,
-        ABNegative = 6,
-        OPositive = 7,
-        ONegative = 8
+        APositive = 10,
+        ANegative = 20,
+        BPositive = 30,
+        BNegative = 40,
+        ABPositive = 50,
+        ABNegative = 60,
+        OPositive = 70,
+        ONegative = 80
     }
 
     public static class BloodGroupExtensions

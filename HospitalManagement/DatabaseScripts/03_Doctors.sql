@@ -1,12 +1,32 @@
 -- =============================================
--- 06. Seed data: Doctors
--- Safe to run more than once: only inserts doctors that do not exist yet.
--- Insert order matters: the doctor dropdown groups by Specialization
--- in the order each group's first doctor was added (by Id).
+-- 03. Table: Doctors
+-- Status : 10 = Active, 20 = Inactive
+-- Safe to run more than once.
 -- =============================================
 USE HospitalManagementDb;
 GO
 
+-- ---------- Table ----------
+IF OBJECT_ID(N'dbo.Doctors', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Doctors
+    (
+        Id               INT            NOT NULL IDENTITY(1,1),
+        FullName         NVARCHAR(100)  NOT NULL,
+        Specialization   NVARCHAR(100)  NULL,
+        Status           INT            NOT NULL CONSTRAINT DF_Doctors_Status       DEFAULT 10,
+        CreationTime     DATETIME2      NOT NULL CONSTRAINT DF_Doctors_CreationTime DEFAULT GETDATE(),
+        ModificationTime DATETIME2      NULL,
+
+        CONSTRAINT PK_Doctors PRIMARY KEY (Id)
+    );
+END
+GO
+
+-- ---------- Seed data ----------
+-- Only inserts doctors that do not exist yet.
+-- Insert order matters: the doctor dropdown groups by Specialization
+-- in the order each group's first doctor was added (by Id).
 DECLARE @Seed TABLE (SortNo INT, FullName NVARCHAR(100), Specialization NVARCHAR(100));
 
 INSERT INTO @Seed (SortNo, FullName, Specialization)

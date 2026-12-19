@@ -5,7 +5,7 @@ namespace HospitalManagement.Models.DTOs
     /// </summary>
     public class TestCategoryGroupDto
     {
-        public string Category { get; set; } = string.Empty;
+        public string? Category { get; set; } 
         public IEnumerable<TestCatalogDto> Tests { get; set; } = [];
     }
 }

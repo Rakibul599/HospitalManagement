@@ -2,8 +2,8 @@ namespace HospitalManagement.Models.Entities
 {
     public class MedicalTest
     {
-        public int Id { get; set; }
-        public int RegistryId { get; set; }
+        public long Id { get; set; }
+        public long RegistryId { get; set; }
         public int TestId { get; set; }
         public DateTime TestDate { get; set; }
         public decimal TestAmount { get; set; }

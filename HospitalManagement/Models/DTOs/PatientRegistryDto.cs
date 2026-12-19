@@ -5,17 +5,17 @@ namespace HospitalManagement.Models.DTOs
     /// </summary>
     public class PatientRegistryDto
     {
-        public int Id { get; set; }
-        public string RegistryCode { get; set; } = string.Empty;    // e.g. H0001
-        public int PatientId { get; set; }
-        public string PatientDisplay { get; set; } = string.Empty;  // e.g. P0001 — Abdul Karim
-        public string PatientName { get; set; } = string.Empty;
+        public long Id { get; set; }
+        public string? RegistryCode { get; set; }   // e.g. H0001
+        public long PatientId { get; set; }
+        public string? PatientDisplay { get; set; } // e.g. P0001 — Abdul Karim
+        public string? PatientName { get; set; } 
         public int PatientAge { get; set; }
-        public string AdmitDate { get; set; } = string.Empty;       // e.g. 11 Dec 2026
-        public string Diagnosis { get; set; } = string.Empty;
+        public string? AdmitDate { get; set; }       // e.g. 11 Dec 2026
+        public string? Diagnosis { get; set; } 
         public int DoctorId { get; set; }
-        public string DoctorDisplay { get; set; } = string.Empty;   // e.g. Dr. M. Rahman (Cardiology)
-        public string CabinNo { get; set; } = string.Empty;
+        public string? DoctorDisplay { get; set; }   // e.g. Dr. M. Rahman (Cardiology)
+        public string? CabinNo { get; set; } 
         public decimal CabinFeePerDay { get; set; }
         public decimal DoctorFee { get; set; }
         public decimal OtherCharges { get; set; }
@@ -28,6 +28,6 @@ namespace HospitalManagement.Models.DTOs
         public string? DateOfDeath { get; set; }                    // e.g. 08 Dec 2026
         public string? ReasonOfDeath { get; set; }
         public int Status { get; set; }
-        public string StatusText { get; set; } = string.Empty;
+        public string? StatusText { get; set; } 
     }
 }

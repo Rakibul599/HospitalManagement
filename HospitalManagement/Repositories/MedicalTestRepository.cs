@@ -8,8 +8,8 @@ namespace HospitalManagement.Repositories
     public interface IMedicalTestRepository
     {
         Task<IEnumerable<MedicalTest>> GetAllAsync();
-        Task<MedicalTest?> GetByIdAsync(int id);
-        Task<int> InsertAsync(MedicalTest test);
+        Task<MedicalTest?> GetByIdAsync(long id);
+        Task<long> InsertAsync(MedicalTest test);
     }
 
     /// <summary>
@@ -53,19 +53,19 @@ namespace HospitalManagement.Repositories
             return list;
         }
 
-        public async Task<MedicalTest?> GetByIdAsync(int id)
+        public async Task<MedicalTest?> GetByIdAsync(long id)
         {
             var sql = SelectWithJoins + " WHERE m.Id = @Id;";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
-            command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@Id", SqlDbType.BigInt).Value = id;
 
             await using var reader = await command.ExecuteReaderAsync();
             return await reader.ReadAsync() ? Map(reader) : null;
         }
 
-        public async Task<int> InsertAsync(MedicalTest test)
+        public async Task<long> InsertAsync(MedicalTest test)
         {
             const string sql = @"
                 INSERT INTO dbo.MedicalTests
@@ -73,12 +73,12 @@ namespace HospitalManagement.Repositories
                 VALUES
                     (@RegistryId, @TestId, @TestDate, @TestAmount, @ResultRemarks, GETDATE());
 
-                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                SELECT CAST(SCOPE_IDENTITY() AS BIGINT);";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
 
-            command.Parameters.Add("@RegistryId", SqlDbType.Int).Value = test.RegistryId;
+            command.Parameters.Add("@RegistryId", SqlDbType.BigInt).Value = test.RegistryId;
             command.Parameters.Add("@TestId", SqlDbType.Int).Value = test.TestId;
             command.Parameters.Add("@TestDate", SqlDbType.Date).Value = test.TestDate.Date;
 
@@ -91,7 +91,7 @@ namespace HospitalManagement.Repositories
                 (object?)test.ResultRemarks ?? DBNull.Value;
 
             var newId = await command.ExecuteScalarAsync();
-            return Convert.ToInt32(newId);
+            return Convert.ToInt64(newId);
         }
 
         private static MedicalTest Map(SqlDataReader reader)
@@ -101,8 +101,8 @@ namespace HospitalManagement.Repositories
 
             return new MedicalTest
             {
-                Id = reader.GetInt32(reader.GetOrdinal("Id")),
-                RegistryId = reader.GetInt32(reader.GetOrdinal("RegistryId")),
+                Id = reader.GetInt64(reader.GetOrdinal("Id")),
+                RegistryId = reader.GetInt64(reader.GetOrdinal("RegistryId")),
                 TestId = reader.GetInt32(reader.GetOrdinal("TestId")),
                 TestDate = reader.GetDateTime(reader.GetOrdinal("TestDate")),
                 TestAmount = reader.GetDecimal(reader.GetOrdinal("TestAmount")),

@@ -48,14 +48,14 @@ namespace HospitalManagement.Controllers
         public async Task<IActionResult> GetAll()
         {
             var tests = await _medicalTestService.GetAllAsync();
-            return Ok(ApiResponse<IEnumerable<MedicalTestDto>>.Ok(tests));
+            return Json(ApiResponse<IEnumerable<MedicalTestDto>>.Ok(tests));
         }
 
-        [HttpGet("api/medical-tests/{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        [HttpGet("api/medical-tests/{id:long}")]
+        public async Task<IActionResult> GetById(long id)
         {
             var test = await _medicalTestService.GetByIdAsync(id);
-            return Ok(ApiResponse<MedicalTestDto>.Ok(test));
+            return Json(ApiResponse<MedicalTestDto>.Ok(test));
         }
 
         [HttpPost("api/medical-tests")]

@@ -2,12 +2,12 @@ namespace HospitalManagement.Models.Entities
 {
     public class PatientRegistry
     {
-        public int Id { get; set; }
-        public int PatientId { get; set; }
+        public long Id { get; set; }
+        public long PatientId { get; set; }
         public int DoctorId { get; set; }
         public DateTime AdmitDate { get; set; }
-        public string Diagnosis { get; set; } = string.Empty;
-        public string CabinNo { get; set; } = string.Empty;
+        public string? Diagnosis { get; set; } 
+        public string? CabinNo { get; set; } 
         public decimal CabinFeePerDay { get; set; }
         public decimal DoctorFee { get; set; }
         public decimal OtherCharges { get; set; }

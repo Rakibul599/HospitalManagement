@@ -2,8 +2,8 @@ namespace HospitalManagement.Models.Entities
 {
     public class Patient
     {
-        public int Id { get; set; }
-        public string FullName { get; set; } = string.Empty;
+        public long Id { get; set; }
+        public string? FullName { get; set; }
         public int Age { get; set; }
         public int Gender { get; set; }
         public int? BloodGroup { get; set; }

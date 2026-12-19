@@ -5,7 +5,7 @@ namespace HospitalManagement.Models.Enums
     /// </summary>
     public enum PaymentFilter
     {
-        Paid = 1,   // due is 0
-        Due = 2     // due is more than 0
+        Paid = 10,  // due is 0
+        Due = 20    // due is more than 0
     }
 }

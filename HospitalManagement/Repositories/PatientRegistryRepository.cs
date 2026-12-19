@@ -9,11 +9,11 @@ namespace HospitalManagement.Repositories
     {
         Task<IEnumerable<PatientRegistry>> GetAllAsync();
         Task<IEnumerable<PatientRegistry>> GetByStatusAsync(int status);
-        Task<PatientRegistry?> GetByIdAsync(int id);
-        Task<int> InsertAsync(PatientRegistry registry);
-        Task<bool> PatientHasStatusAsync(int patientId, int status);
+        Task<PatientRegistry?> GetByIdAsync(long id);
+        Task<long> InsertAsync(PatientRegistry registry);
+        Task<bool> PatientHasStatusAsync(long patientId, int status);
         Task<bool> CabinHasStatusAsync(string cabinNo, int status);
-        Task<bool> ReleaseAsync(int id, DateTime releaseDate, int newStatus, decimal payment,
+        Task<bool> ReleaseAsync(long id, DateTime releaseDate, int newStatus, decimal payment,
             DateTime? dateOfDeath, string? reasonOfDeath, int expectedStatus);
     }
 
@@ -81,19 +81,19 @@ namespace HospitalManagement.Repositories
             return list;
         }
 
-        public async Task<PatientRegistry?> GetByIdAsync(int id)
+        public async Task<PatientRegistry?> GetByIdAsync(long id)
         {
             var sql = SelectWithJoins + " WHERE r.Id = @Id;";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
-            command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@Id", SqlDbType.BigInt).Value = id;
 
             await using var reader = await command.ExecuteReaderAsync();
             return await reader.ReadAsync() ? Map(reader) : null;
         }
 
-        public async Task<int> InsertAsync(PatientRegistry registry)
+        public async Task<long> InsertAsync(PatientRegistry registry)
         {
             const string sql = @"
                 INSERT INTO dbo.PatientRegistry
@@ -103,12 +103,12 @@ namespace HospitalManagement.Repositories
                     (@PatientId, @DoctorId, @AdmitDate, @Diagnosis, @CabinNo, @CabinFeePerDay,
                      @DoctorFee, @OtherCharges, @PaidAmount, NULL, @Status, GETDATE(), GETDATE());
 
-                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                SELECT CAST(SCOPE_IDENTITY() AS BIGINT);";
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
 
-            command.Parameters.Add("@PatientId", SqlDbType.Int).Value = registry.PatientId;
+            command.Parameters.Add("@PatientId", SqlDbType.BigInt).Value = registry.PatientId;
             command.Parameters.Add("@DoctorId", SqlDbType.Int).Value = registry.DoctorId;
             command.Parameters.Add("@AdmitDate", SqlDbType.DateTime).Value = registry.AdmitDate;
             command.Parameters.Add("@Diagnosis", SqlDbType.VarChar, 200).Value = registry.Diagnosis;
@@ -120,10 +120,10 @@ namespace HospitalManagement.Repositories
             command.Parameters.Add("@Status", SqlDbType.Int).Value = registry.Status;
 
             var newId = await command.ExecuteScalarAsync();
-            return Convert.ToInt32(newId);
+            return Convert.ToInt64(newId);
         }
 
-        public async Task<bool> PatientHasStatusAsync(int patientId, int status)
+        public async Task<bool> PatientHasStatusAsync(long patientId, int status)
         {
             const string sql = @"
                 SELECT CASE WHEN EXISTS (
@@ -132,7 +132,7 @@ namespace HospitalManagement.Repositories
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
-            command.Parameters.Add("@PatientId", SqlDbType.Int).Value = patientId;
+            command.Parameters.Add("@PatientId", SqlDbType.BigInt).Value = patientId;
             command.Parameters.Add("@Status", SqlDbType.Int).Value = status;
 
             return Convert.ToInt32(await command.ExecuteScalarAsync()) == 1;
@@ -158,7 +158,7 @@ namespace HospitalManagement.Repositories
         /// Only updates a row still in expectedStatus, so the same admission
         /// cannot be released twice. Returns false if no row was updated.
         /// </summary>
-        public async Task<bool> ReleaseAsync(int id, DateTime releaseDate, int newStatus, decimal payment,
+        public async Task<bool> ReleaseAsync(long id, DateTime releaseDate, int newStatus, decimal payment,
             DateTime? dateOfDeath, string? reasonOfDeath, int expectedStatus)
         {
             const string sql = @"
@@ -174,7 +174,7 @@ namespace HospitalManagement.Repositories
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
 
-            command.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+            command.Parameters.Add("@Id", SqlDbType.BigInt).Value = id;
             command.Parameters.Add("@ReleaseDate", SqlDbType.DateTime).Value = releaseDate;
             command.Parameters.Add("@NewStatus", SqlDbType.Int).Value = newStatus;
             AddMoney(command, "@Payment", payment);
@@ -200,8 +200,8 @@ namespace HospitalManagement.Repositories
 
             return new PatientRegistry
             {
-                Id = reader.GetInt32(reader.GetOrdinal("Id")),
-                PatientId = reader.GetInt32(reader.GetOrdinal("PatientId")),
+                Id = reader.GetInt64(reader.GetOrdinal("Id")),
+                PatientId = reader.GetInt64(reader.GetOrdinal("PatientId")),
                 DoctorId = reader.GetInt32(reader.GetOrdinal("DoctorId")),
                 AdmitDate = reader.GetDateTime(reader.GetOrdinal("AdmitDate")),
                 Diagnosis = reader.GetString(reader.GetOrdinal("Diagnosis")),

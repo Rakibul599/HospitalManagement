@@ -6,12 +6,13 @@ namespace HospitalManagement.Services
 {
     public interface IDoctorService
     {
-        Task<IEnumerable<DoctorDto>> GetActiveAsync();
         Task<IEnumerable<DoctorGroupDto>> GetActiveGroupedAsync();
     }
 
     public class DoctorService : IDoctorService
     {
+        private const string OtherGroup = "Other";
+
         private readonly IDoctorRepository _doctorRepository;
 
         public DoctorService(IDoctorRepository doctorRepository)
@@ -19,37 +20,38 @@ namespace HospitalManagement.Services
             _doctorRepository = doctorRepository;
         }
 
-        public async Task<IEnumerable<DoctorDto>> GetActiveAsync()
-        {
-            var doctors = await _doctorRepository.GetByStatusAsync((int)DoctorStatus.Active);
-            return doctors.Select(d => new DoctorDto
-            {
-                Id = d.Id,
-                FullName = d.FullName,
-                Specialization = d.Specialization
-            });
-        }
-
         /// <summary>
-        /// Active doctors grouped by specialization. Groups keep the order in which
-        /// their first doctor was added (doctors come ordered by Id); doctors without
-        /// a specialization go last under "Other".
+        /// Active doctors grouped by specialization. The SQL query gives each doctor
+        /// its group name and returns them already in group order (groups in the order
+        /// their first doctor was added, "Other" last), so here a new group starts
+        /// whenever the group name changes.
         /// </summary>
         public async Task<IEnumerable<DoctorGroupDto>> GetActiveGroupedAsync()
         {
-            const string otherGroup = "Other";
-            var doctors = await GetActiveAsync();
+            var doctors = await _doctorRepository.GetByStatusGroupedAsync((int)DoctorStatus.Active, OtherGroup);
 
-            return doctors
-                .GroupBy(d => string.IsNullOrWhiteSpace(d.Specialization) ? otherGroup : d.Specialization.Trim(),
-                         StringComparer.OrdinalIgnoreCase)
-                .OrderBy(g => g.Key.Equals(otherGroup, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
-                .Select(g => new DoctorGroupDto
+            var groups = new List<DoctorGroupDto>();
+            List<DoctorDto>? current = null;
+
+            foreach (var d in doctors)
+            {
+                var groupName = d.GroupName ?? OtherGroup;
+
+                if (current is null || !string.Equals(groups[^1].Specialization, groupName, StringComparison.OrdinalIgnoreCase))
                 {
-                    Specialization = g.Key,
-                    Doctors = g.ToList()
-                })
-                .ToList();
+                    current = new List<DoctorDto>();
+                    groups.Add(new DoctorGroupDto { Specialization = groupName, Doctors = current });
+                }
+
+                current.Add(new DoctorDto
+                {
+                    Id = d.Id,
+                    FullName = d.FullName,
+                    Specialization = d.Specialization
+                });
+            }
+
+            return groups;
         }
     }
 }

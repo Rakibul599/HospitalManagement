@@ -1,14 +1,42 @@
 -- =============================================
--- 13. Seed data: MedicalTests (optional)
--- Requires 07 (PatientRegistry seed) and 12 (TestCatalog seed).
--- Adds tests to the seeded registries H0002, H0003 and H0004. These are
--- already released, so their PaidAmount is raised by the same total to
--- keep their Due at 0.
--- Runs only once (skipped when MedicalTests already has rows).
+-- 06. Table: MedicalTests
+-- TestAmount is copied from TestCatalog when the test is recorded,
+-- so later price changes do not change old bills.
+-- Requires 04 (PatientRegistry) and 05 (TestCatalog).
+-- Safe to run more than once.
 -- =============================================
 USE HospitalManagementDb;
 GO
 
+-- ---------- Table ----------
+IF OBJECT_ID(N'dbo.MedicalTests', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.MedicalTests
+    (
+        Id               BIGINT            NOT NULL IDENTITY(1,1),
+        RegistryId       INT            NOT NULL,
+        TestId           INT            NOT NULL,
+        TestDate         DATE           NOT NULL,
+        TestAmount       DECIMAL(10, 2) NOT NULL,
+        ResultRemarks    NVARCHAR(250)  NULL,
+        CreationTime     DATETIME2      NOT NULL CONSTRAINT DF_MedicalTests_CreationTime DEFAULT GETDATE(),
+        ModificationTime DATETIME2      NULL,
+
+        CONSTRAINT PK_MedicalTests PRIMARY KEY (Id),
+        CONSTRAINT FK_MedicalTests_PatientRegistry FOREIGN KEY (RegistryId) REFERENCES dbo.PatientRegistry (Id),
+        CONSTRAINT FK_MedicalTests_TestCatalog     FOREIGN KEY (TestId)     REFERENCES dbo.TestCatalog (Id)
+    );
+
+
+END
+GO
+
+-- ---------- Seed data (optional) ----------
+-- Requires seed data from 04 (PatientRegistry) and 05 (TestCatalog).
+-- Adds tests to the seeded registries H0002, H0003 and H0004. These are
+-- already released, so their PaidAmount is raised by the same total to
+-- keep their Due at 0.
+-- Runs only once (skipped when MedicalTests already has rows).
 IF NOT EXISTS (SELECT 1 FROM dbo.MedicalTests)
 BEGIN
     SET XACT_ABORT ON;

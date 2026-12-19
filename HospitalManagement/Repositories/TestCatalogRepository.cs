@@ -7,7 +7,12 @@ namespace HospitalManagement.Repositories
 {
     public interface ITestCatalogRepository
     {
-        Task<IEnumerable<TestCatalog>> GetByStatusAsync(int status);
+        /// <summary>
+        /// Tests with the given status, with GroupName = category (otherGroup when empty).
+        /// Ordered for the grouped dropdown: a group is placed by its smallest SortOrder,
+        /// otherGroup last, tests by SortOrder, TestName inside a group.
+        /// </summary>
+        Task<IEnumerable<TestCatalog>> GetByStatusGroupedAsync(int status, string otherGroup);
         Task<TestCatalog?> GetByIdAsync(int id);
     }
 
@@ -23,20 +28,37 @@ namespace HospitalManagement.Repositories
             _connectionFactory = connectionFactory;
         }
 
-        public async Task<IEnumerable<TestCatalog>> GetByStatusAsync(int status)
+        public async Task<IEnumerable<TestCatalog>> GetByStatusGroupedAsync(int status, string otherGroup)
         {
-            var sql = $"SELECT {SelectColumns} FROM dbo.TestCatalog WHERE Status = @Status ORDER BY SortOrder, TestName;";
+            var sql = $@"
+                WITH T AS (
+                    SELECT  {SelectColumns},
+                            ISNULL(NULLIF(LTRIM(RTRIM(Category)), N''), @OtherGroup) AS GroupKey
+                    FROM    dbo.TestCatalog
+                    WHERE   Status = @Status
+                )
+                SELECT  {SelectColumns},
+                        FIRST_VALUE(GroupKey) OVER (PARTITION BY GroupKey ORDER BY SortOrder, TestName) AS GroupName
+                FROM    T
+                ORDER BY CASE WHEN GroupKey = @OtherGroup THEN 1 ELSE 0 END,
+                         MIN(SortOrder) OVER (PARTITION BY GroupKey),
+                         GroupKey,
+                         SortOrder,
+                         TestName;";
 
             var tests = new List<TestCatalog>();
 
             await using var connection = await _connectionFactory.CreateOpenConnectionAsync();
             await using var command = new SqlCommand(sql, connection);
             command.Parameters.Add("@Status", SqlDbType.Int).Value = status;
+            command.Parameters.Add("@OtherGroup", SqlDbType.NVarChar, 50).Value = otherGroup;
 
             await using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                tests.Add(Map(reader));
+                var test = Map(reader);
+                test.GroupName = reader.GetString(reader.GetOrdinal("GroupName"));
+                tests.Add(test);
             }
 
             return tests;

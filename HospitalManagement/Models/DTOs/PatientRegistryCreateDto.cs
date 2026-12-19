@@ -7,7 +7,7 @@ namespace HospitalManagement.Models.DTOs
     /// </summary>
     public class PatientRegistryCreateDto
     {
-        public int? PatientId { get; set; }
+        public long? PatientId { get; set; }
         public string? AdmitDate { get; set; }        // yyyy-MM-dd
         public string? Diagnosis { get; set; }
         public int? DoctorId { get; set; }
